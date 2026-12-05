@@ -1,29 +1,71 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sports_app/main.dart';
+import 'package:sports_app/Cubits/LeagueCubit/league_cubit.dart';
+import 'package:sports_app/Genral/Data/Models/get_League_Model.dart';
+import 'package:sports_app/Genral/Data/Repository/get_League_Repo.dart';
+
+class _FakeRepo extends GetLeagueRepo {
+  _FakeRepo(this.result);
+
+  final LeagueModel? result;
+
+  @override
+  Future<LeagueModel?> getLeague() async => result;
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('LeagueModel.fromJson', () {
+    test('reads the league list', () {
+      final model = LeagueModel.fromJson({
+        'success': 1,
+        'result': [
+          {
+            'league_key': 152,
+            'league_name': 'Premier League',
+            'country_key': 44,
+            'country_name': 'England',
+            'league_logo': 'https://example.com/pl.png',
+            'country_logo': null,
+          },
+        ],
+      });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      expect(model.success, 1);
+      expect(model.result.length, 1);
+      expect(model.result.first.leagueKey, 152);
+      expect(model.result.first.leagueName, 'Premier League');
+      expect(model.result.first.countryName, 'England');
+      expect(model.result.first.leagueLogo, 'https://example.com/pl.png');
+      expect(model.result.first.countryLogo, isNull);
+    });
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  group('LeagueCubit', () {
+    test('starts in LeagueInitial', () {
+      expect(LeagueCubit().state, isA<LeagueInitial>());
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('emits loading then success when the repo returns data', () async {
+      final cubit = LeagueCubit();
+      cubit.leagueRepo = _FakeRepo(LeagueModel(success: 1, result: []));
+
+      final states = expectLater(
+        cubit.stream,
+        emitsInOrder([isA<LeagueLoading>(), isA<LeagueSuccess>()]),
+      );
+      await cubit.getLeague();
+      await states;
+    });
+
+    test('emits loading then error when the repo returns null', () async {
+      final cubit = LeagueCubit();
+      cubit.leagueRepo = _FakeRepo(null);
+
+      final states = expectLater(
+        cubit.stream,
+        emitsInOrder([isA<LeagueLoading>(), isA<LeagueError>()]),
+      );
+      await cubit.getLeague();
+      await states;
+    });
   });
 }
