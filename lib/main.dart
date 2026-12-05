@@ -6,7 +6,7 @@ import 'package:sports_app/screens/LeagueScreen.dart';
 import 'package:sports_app/screens/OnboardingScreen.dart';
 import 'package:sports_app/screens/SplashScreen.dart';
 
-import 'Screens/HomeScreen.dart';
+import 'screens/HomeScreen.dart';
 
 void main() {
   runApp(const MyApp());
